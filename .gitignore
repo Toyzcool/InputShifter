@@ -1,5 +1,7 @@
 *.o
 InputShifter.app/
+InputShifter.app.zip
+*.zip
 InputShifter_arm64
 InputShifter_x86_64
 .DS_Store
