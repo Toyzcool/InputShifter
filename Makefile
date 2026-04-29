@@ -17,10 +17,10 @@ $(APP_DIR): $(SWIFT_SOURCES) $(OBJC_SOURCES) $(C_SOURCES)
 	mkdir -p $(RESOURCES_DIR)
 	
 	clang -c $(OBJC_SOURCES) $(C_SOURCES) -fmodules -Wno-deprecated-declarations -arch arm64
-	swiftc $(SWIFT_SOURCES) i2c.o ioregistry.o DDC.o $(SWIFT_FLAGS) $(FRAMEWORKS) -target arm64-apple-macos13.0 -o InputShifter_arm64
+	swiftc $(SWIFT_SOURCES) i2c.o ioregistry.o DDC.o $(SWIFT_FLAGS) $(FRAMEWORKS) -target arm64-apple-macos12.0 -o InputShifter_arm64
 
 	clang -c $(OBJC_SOURCES) $(C_SOURCES) -fmodules -Wno-deprecated-declarations -arch x86_64
-	swiftc $(SWIFT_SOURCES) i2c.o ioregistry.o DDC.o $(SWIFT_FLAGS) $(FRAMEWORKS) -target x86_64-apple-macos13.0 -o InputShifter_x86_64
+	swiftc $(SWIFT_SOURCES) i2c.o ioregistry.o DDC.o $(SWIFT_FLAGS) $(FRAMEWORKS) -target x86_64-apple-macos12.0 -o InputShifter_x86_64
 	
 	lipo -create -output $(MACOS_DIR)/$(APP_NAME) InputShifter_arm64 InputShifter_x86_64
 	
@@ -45,7 +45,9 @@ $(APP_DIR): $(SWIFT_SOURCES) $(OBJC_SOURCES) $(C_SOURCES)
 	echo '	<key>LSUIElement</key>' >> $(APP_DIR)/Contents/Info.plist
 	echo '	<true/>' >> $(APP_DIR)/Contents/Info.plist
 	echo '	<key>LSMinimumSystemVersion</key>' >> $(APP_DIR)/Contents/Info.plist
-	echo '	<string>13.0</string>' >> $(APP_DIR)/Contents/Info.plist
+	echo '	<string>12.0</string>' >> $(APP_DIR)/Contents/Info.plist
+	echo '	<key>NSAppleEventsUsageDescription</key>' >> $(APP_DIR)/Contents/Info.plist
+	echo '	<string>InputShifter needs to control System Events to register itself as a login item on macOS 12.</string>' >> $(APP_DIR)/Contents/Info.plist
 	echo '</dict>' >> $(APP_DIR)/Contents/Info.plist
 	echo '</plist>' >> $(APP_DIR)/Contents/Info.plist
 	

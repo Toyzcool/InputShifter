@@ -4,20 +4,18 @@ import ServiceManagement
 
 enum LaunchAtLogin {
     static var isEnabled: Bool {
-        get { SMAppService.mainApp.status == .enabled }
+        get {
+            if #available(macOS 13.0, *) {
+                return SMAppService.mainApp.status == .enabled
+            } else {
+                return legacyIsEnabled()
+            }
+        }
         set {
-            do {
-                if newValue {
-                    if SMAppService.mainApp.status != .enabled {
-                        try SMAppService.mainApp.register()
-                    }
-                } else {
-                    if SMAppService.mainApp.status == .enabled {
-                        try SMAppService.mainApp.unregister()
-                    }
-                }
-            } catch {
-                NSLog("LaunchAtLogin toggle failed: \(error)")
+            if #available(macOS 13.0, *) {
+                modernSet(newValue)
+            } else {
+                legacySet(newValue)
             }
         }
     }
@@ -28,6 +26,77 @@ enum LaunchAtLogin {
         guard !defaults.bool(forKey: key) else { return }
         defaults.set(true, forKey: key)
         isEnabled = true
+    }
+
+    @available(macOS 13.0, *)
+    private static func modernSet(_ newValue: Bool) {
+        do {
+            if newValue {
+                if SMAppService.mainApp.status != .enabled {
+                    try SMAppService.mainApp.register()
+                }
+            } else {
+                if SMAppService.mainApp.status == .enabled {
+                    try SMAppService.mainApp.unregister()
+                }
+            }
+        } catch {
+            NSLog("LaunchAtLogin toggle failed: \(error)")
+        }
+    }
+
+    // macOS 12 (Monterey) fallback: drive System Events via AppleScript.
+    // Note: on first run macOS will prompt the user to allow automation of System Events.
+
+    private static var bundlePath: String { Bundle.main.bundlePath }
+    private static var bundleName: String {
+        (bundlePath as NSString).lastPathComponent.replacingOccurrences(of: ".app", with: "")
+    }
+
+    private static func runAppleScript(_ source: String) -> String? {
+        var error: NSDictionary?
+        guard let script = NSAppleScript(source: source) else { return nil }
+        let result = script.executeAndReturnError(&error)
+        if let error = error {
+            NSLog("LaunchAtLogin AppleScript error: \(error)")
+            return nil
+        }
+        return result.stringValue
+    }
+
+    private static func legacyIsEnabled() -> Bool {
+        let src = """
+        tell application "System Events"
+            if exists (login item "\(bundleName)") then
+                return "1"
+            else
+                return "0"
+            end if
+        end tell
+        """
+        return runAppleScript(src) == "1"
+    }
+
+    private static func legacySet(_ newValue: Bool) {
+        let src: String
+        if newValue {
+            src = """
+            tell application "System Events"
+                if not (exists (login item "\(bundleName)")) then
+                    make login item at end with properties {path:"\(bundlePath)", hidden:false, name:"\(bundleName)"}
+                end if
+            end tell
+            """
+        } else {
+            src = """
+            tell application "System Events"
+                if exists (login item "\(bundleName)") then
+                    delete login item "\(bundleName)"
+                end if
+            end tell
+            """
+        }
+        _ = runAppleScript(src)
     }
 }
 
