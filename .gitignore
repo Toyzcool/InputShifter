@@ -1,0 +1,10 @@
+*.o
+InputShifter.app/
+InputShifter_arm64
+InputShifter_x86_64
+.DS_Store
+.build/
+build/
+DerivedData/
+*.xcuserdata/
+xcuserdata/
