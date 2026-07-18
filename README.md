@@ -2,6 +2,8 @@
 
 > macOS 菜单栏小工具：通过 DDC/CI 一键切换 LG 显示器的输入信号源（Type C / DP / HDMI1 / HDMI2）。
 
+📖 使用手册 / User Guide：[中文](docs/USER_GUIDE.zh-CN.md) · [English](docs/USER_GUIDE.en.md)
+
 ---
 
 ## 中文说明
@@ -22,6 +24,7 @@
 
 - 🖥️ 常驻菜单栏，点击图标弹出 4 个输入源按钮
 - ⌨️ 全局快捷键：⌘⇧1 / ⌘⇧2 / ⌘⇧3 / ⌘⇧4
+- 🔁 显示器正在显示其他输入源时也能切换——直接在 Mac 键盘上"盲按"快捷键即可把显示器拉回来
 - 🚀 拖入"应用程序"文件夹首次启动后自动加入"开机启动项"，弹窗内可随时关闭
 - 🍎 同时支持 Apple Silicon 与 Intel Mac
 
@@ -94,6 +97,7 @@ When one LG monitor is shared between multiple computers (e.g. Mac + PC, Mac + g
 
 - 🖥️ Lives in the menu bar — click the icon for a 4-button popover
 - ⌨️ Global hotkeys: ⌘⇧1 / ⌘⇧2 / ⌘⇧3 / ⌘⇧4
+- 🔁 Works even while the monitor is showing another input — press the hotkey "blind" to pull the display back to the Mac
 - 🚀 Auto-registers as a Login Item on first launch (toggle in the popover)
 - 🍎 Universal binary (Apple Silicon + Intel)
 

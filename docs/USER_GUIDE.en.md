@@ -1,0 +1,140 @@
+# InputShifter User Guide
+
+> A tiny macOS menu bar utility that switches your LG monitor's input source (Type C / DP / HDMI1 / HDMI2) over DDC/CI — without ever touching the monitor.
+>
+> [中文版 →](USER_GUIDE.zh-CN.md)
+
+---
+
+## Contents
+
+1. [Use Cases](#use-cases)
+2. [Features](#features)
+3. [How to Use](#how-to-use)
+4. [FAQ](#faq)
+5. [Uninstall](#uninstall)
+
+---
+
+## Use Cases
+
+InputShifter is useful whenever one LG monitor is shared between multiple devices:
+
+| Scenario | Typical setup | Pain point |
+|---|---|---|
+| **Two-machine desk** | Mac (Type C) + work PC (DP) | Reaching for the joystick behind the monitor every switch |
+| **Work + play** | Mac (Type C) + Switch / PS5 (HDMI1) | Digging through OSD menus to get back to the Mac |
+| **Desktop + laptop** | Mac mini (DP) + MacBook (Type C) | Re-plugging cables or manual switching every day |
+| **KVM replacement** | Any multi-device combo | No extra hardware box, no KVM compatibility quirks |
+
+In short: **turn "reach for the monitor" into "tap a hotkey."**
+
+## Features
+
+### ⭐ Switch from any input source (signature feature)
+
+This is what sets InputShifter apart from pressing physical buttons:
+
+**Even while the monitor is displaying another device (your PC, a game console…), you can still press the hotkey on your Mac keyboard to pull the monitor back to the Mac — or send it to any other input.**
+
+How it works: the switch command travels over DDC/CI — the I²C data channel inside the USB-C / DP / HDMI cable between your Mac and the monitor. As long as the cable stays connected, that channel stays available; **the Mac's video does not need to be on screen**. The hotkeys are global macOS shortcuts, so they work "blind" — no need to see the Mac's screen.
+
+Requirements:
+
+- The cable between the Mac and the monitor stays physically connected;
+- The Mac is awake (keep it from deep sleep when used in clamshell mode);
+- The keyboard is attached to the Mac (macOS is what receives the hotkey).
+
+Typical flow: the monitor is showing your PC, and you want your Mac back → press `⌘⇧1` (Type C). The monitor switches immediately; the monitor itself is never touched.
+
+### Everything else
+
+- 🖥️ **One-click switching from the menu bar** — click the icon for a Type C / DP / HDMI1 / HDMI2 button panel
+- ⌨️ **Global hotkeys** — `⌘⇧1` through `⌘⇧4`, available from any app
+- 🎨 **Native menu bar icon** — monochrome template glyph (display + switch arrow) that adapts to light/dark menu bars and click highlighting
+- 🚀 **Launch at login** — auto-registered on first launch, can be toggled off in the popover any time
+- 🍎 **Universal binary** — Apple Silicon and Intel Macs
+- 🪶 **Lightweight** — no network access, no dependencies; it only sends a single DDC command when you ask it to
+
+## How to Use
+
+### Install
+
+**Option 1: Pre-built app (recommended)**
+
+1. Download the latest `InputShifter.app.zip` from [Releases](https://github.com/Toyzcool/InputShifter/releases) and unzip it;
+2. Drag `InputShifter.app` into your **Applications** folder;
+3. Double-click to launch — a display icon appears in the menu bar.
+
+> The build is not signed with an Apple Developer ID. If Gatekeeper blocks the first launch, go to **System Settings → Privacy & Security** and click "Open Anyway".
+
+**Option 2: Build from source**
+
+Requirements: macOS 12+, Xcode Command Line Tools.
+
+```bash
+git clone https://github.com/Toyzcool/InputShifter.git
+cd InputShifter
+# Provide an AppIcon.icns (any 1024×1024 icns file works)
+cp /path/to/your/AppIcon.icns /tmp/AppIcon.icns
+make
+cp -R InputShifter.app /Applications/
+open /Applications/InputShifter.app
+```
+
+### Daily use
+
+**Option 1: menu bar**
+
+Click the display icon in the menu bar, then click the target input in the popover.
+
+**Option 2: global hotkeys (recommended)**
+
+| Hotkey | Input | Port |
+|---|---|---|
+| `⌘⇧1` | Type C | USB-C / Thunderbolt |
+| `⌘⇧2` | DP | DisplayPort |
+| `⌘⇧3` | HDMI1 | HDMI port 1 |
+| `⌘⇧4` | HDMI2 | HDMI port 2 |
+
+The hotkeys are registered globally: they work no matter which app has focus — and even while the monitor is showing a different input source (see the [signature feature](#-switch-from-any-input-source-signature-feature)).
+
+**Launch at login**
+
+Enabled automatically on first launch. To disable: click the menu bar icon → untick "开机自动启动" (Launch at Login).
+
+> On macOS 12 (Monterey), enabling it the first time triggers an Automation permission prompt for "System Events" — please allow it. macOS 13+ has no such prompt.
+
+**Quit**
+
+Click the menu bar icon → click "Quit".
+
+## FAQ
+
+**Hotkeys do nothing?**
+
+1. Make sure the Mac is **directly connected** to the monitor — some Thunderbolt docks and HDMI/DP adapters block DDC traffic;
+2. Make sure the monitor is an LG (the default control code is LG-specific, see below);
+3. Make sure the Mac is awake.
+
+**Can I use a non-LG monitor?**
+
+By default InputShifter sends LG's vendor-specific DDC control code (`0xF4`). For other brands, try the standard VCP input code instead: set `isLGSpecific` to `false` in [`DDCWrapper.swift`](../DDCWrapper.swift) and rebuild. The input source values may need adjusting per your monitor's manual.
+
+**⌘⇧3 / ⌘⇧4 clash with macOS screenshot shortcuts?**
+
+While InputShifter is running it registers these combos, which may override the system screenshot shortcuts. If you rely on them, remap screenshots under **System Settings → Keyboard → Keyboard Shortcuts → Screenshots**, or use the `⌘⇧5` capture toolbar.
+
+**The monitor goes black for a few seconds after switching?**
+
+Normal — the monitor re-handshakes with the new signal source; it usually recovers within 1–3 seconds.
+
+**Launch-at-login toggle has no effect (macOS 12)?**
+
+On macOS 12, login items are managed by driving "System Events" via AppleScript. If the Automation permission prompt was denied, the toggle cannot work. Grant it under **System Preferences → Security & Privacy → Privacy → Automation** — allow InputShifter to control "System Events".
+
+## Uninstall
+
+1. Click the menu bar icon → "Quit";
+2. Move `/Applications/InputShifter.app` to the Trash;
+3. (Optional) If a stale entry remains under **System Settings → General → Login Items**, remove InputShifter there.
