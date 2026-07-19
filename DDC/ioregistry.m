@@ -6,12 +6,9 @@
 #include "ioregistry.h"
 #include "utils.h"
 
-// Returns a +1 reference (caller releases).
 static CFTypeRef getCFStringRef(io_service_t service, char* key) {
     CFStringRef cfstring = CFStringCreateWithCString(kCFAllocatorDefault, key, kCFStringEncodingASCII);
-    CFTypeRef value = IORegistryEntrySearchCFProperty(service, kIOServicePlane, cfstring, kCFAllocatorDefault, kIORegistryIterateRecursively);
-    CFRelease(cfstring);
-    return value;
+    return IORegistryEntrySearchCFProperty(service, kIOServicePlane, cfstring, kCFAllocatorDefault, kIORegistryIterateRecursively);
 }
 
 CGDisplayCount getOnlineDisplayInfos(DisplayInfos* displayInfos) {
@@ -37,17 +34,13 @@ CGDisplayCount getOnlineDisplayInfos(DisplayInfos* displayInfos) {
         currDisplay->model = CGDisplayModelNumber(currDisplay->id);
         currDisplay->vendor = CGDisplayVendorNumber(currDisplay->id);
 
-        NSString *uuid = (NSString *)CFDictionaryGetValue(displayInfoDict, CFSTR("kCGDisplayUUID"));
-        NSString *ioLocation = (NSString *)CFDictionaryGetValue(displayInfoDict, CFSTR("IODisplayLocation"));
+        currDisplay->uuid = CFDictionaryGetValue(displayInfoDict, CFSTR("kCGDisplayUUID"));
+        currDisplay->ioLocation = CFDictionaryGetValue(displayInfoDict, CFSTR("IODisplayLocation"));
 
         // Skip virtual displays (like Sidecar/AirPlay) that don't have required properties
-        if (uuid == NULL || ioLocation == NULL) {
-            CFRelease(displayInfoDict);
+        if (currDisplay->uuid == NULL || currDisplay->ioLocation == NULL) {
             continue;
         }
-        currDisplay->uuid = [[uuid copy] autorelease];
-        currDisplay->ioLocation = [[ioLocation copy] autorelease];
-        CFRelease(displayInfoDict);
 
         // Retrieving IORegistry entry for display
         currDisplay->adapter = IORegistryEntryCopyFromPath(kIOMainPortDefault, (CFStringRef)currDisplay->ioLocation);
@@ -56,24 +49,17 @@ CGDisplayCount getOnlineDisplayInfos(DisplayInfos* displayInfos) {
         }
 
         // If successful, we can retrieve the EDID UUID, and other display attributes
-        CFTypeRef edidRef = getCFStringRef(currDisplay->adapter, "EDID UUID");
-        currDisplay->edid = edidRef ? [[(NSString *)edidRef copy] autorelease] : nil;
-        if (edidRef) CFRelease(edidRef);
-
+        currDisplay->edid = getCFStringRef(currDisplay->adapter, "EDID UUID");
         CFDictionaryRef displayAttrs = getCFStringRef(currDisplay->adapter, "DisplayAttributes");
         if (displayAttrs) {
             NSDictionary* displayAttrsNS = (NSDictionary*)displayAttrs;
             NSDictionary* productAttrs = [displayAttrsNS objectForKey:@"ProductAttributes"];
             if (productAttrs) {
-                currDisplay->productName = [[[productAttrs objectForKey:@"ProductName"] copy] autorelease] ?: @"Unknown Display";
-                currDisplay->manufacturer = [[[productAttrs objectForKey:@"ManufacturerID"] copy] autorelease];
-                currDisplay->alphNumSerial = [[[productAttrs objectForKey:@"AlphanumericSerialNumber"] copy] autorelease];
+                currDisplay->productName = [productAttrs objectForKey:@"ProductName"] ?: @"Unknown Display";
+                currDisplay->manufacturer = [productAttrs objectForKey:@"ManufacturerID"];
+                currDisplay->alphNumSerial = [productAttrs objectForKey:@"AlphanumericSerialNumber"];
             }
-            CFRelease(displayAttrs);
         }
-
-        IOObjectRelease(currDisplay->adapter);
-        currDisplay->adapter = MACH_PORT_NULL;
 
         validDisplayCount++;
     }
@@ -174,41 +160,37 @@ IOAVServiceRef getDefaultDisplayAVService() {
 }
 
 IOAVServiceRef getDisplayAVService(DisplayInfos* displayInfos) {
-    if (displayInfos == NULL || displayInfos->ioLocation == NULL) {
-        return NULL;
-    }
 
+    IOAVServiceRef avService = NULL;
+    io_service_t service = 0;
     io_iterator_t iter;
+
+    // Creating IORegistry iterator
     if (getIORegistryRootIterator(&iter) != KERN_SUCCESS) {
         return NULL;
     }
 
-    // Registry children follow their parent in iteration order, so look for the
-    // first External DCPAVServiceProxy after the display's own registry node.
-    IOAVServiceRef result = NULL;
-    bool passedDisplayNode = false;
-    io_service_t service;
-    while (result == NULL && (service = IOIteratorNext(iter)) != MACH_PORT_NULL) {
-        if (!passedDisplayNode) {
-            io_string_t servicePath;
-            if (IORegistryEntryGetPath(service, kIOServicePlane, servicePath) == KERN_SUCCESS &&
-                STR_EQ(servicePath, displayInfos->ioLocation.UTF8String)) {
-                passedDisplayNode = true;
-            }
-        } else {
-            io_name_t name;
-            if (IORegistryEntryGetName(service, name) == KERN_SUCCESS && STR_EQ(name, "DCPAVServiceProxy")) {
-                CFStringRef location = (CFStringRef)getCFStringRef(service, "Location");
-                if (location != NULL) {
-                    if (CFStringCompare(CFSTR("External"), location, 0) == kCFCompareEqualTo) {
-                        result = IOAVServiceCreateWithService(kCFAllocatorDefault, service);
+    CFStringRef externalAVServiceLocation = CFStringCreateWithCString(kCFAllocatorDefault, "External", kCFStringEncodingASCII);
+
+	// Iterating through IORegistry
+    while ((service = IOIteratorNext(iter)) != MACH_PORT_NULL) {
+        io_string_t servicePath;
+        IORegistryEntryGetPath(service, kIOServicePlane, servicePath);
+        // Searching for DCPAVServiceProxy with the same location as the display
+        if (displayInfos->ioLocation != NULL && STR_EQ(servicePath, displayInfos->ioLocation.UTF8String)) {
+            while ((service = IOIteratorNext(iter)) != MACH_PORT_NULL) {
+                io_name_t name;
+                IORegistryEntryGetName(service, name);
+                if (STR_EQ(name, "DCPAVServiceProxy")) {
+                    // Creating IOAVServiceRef from DCPAVServiceProxy
+                    avService = IOAVServiceCreateWithService(kCFAllocatorDefault, service);
+                    CFStringRef location = getCFStringRef(service, "Location");
+                    if (location != NULL && avService != NULL && !CFStringCompare(externalAVServiceLocation, location, 0)) {
+                        return avService;
                     }
-                    CFRelease(location);
                 }
             }
         }
-        IOObjectRelease(service);
     }
-    IOObjectRelease(iter);
-    return result;
+    return NULL;
 }

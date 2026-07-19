@@ -139,7 +139,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         
         if let button = statusItem?.button {
-            button.image = Self.makeMenuBarIcon()
+            if let img = NSImage(named: "AppIcon") {
+                img.size = NSSize(width: 18, height: 18)
+                button.image = img
+            } else {
+                button.title = "🖥️"
+            }
             button.action = #selector(togglePopover(_:))
         }
         
@@ -192,54 +197,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         mouseLeaveTimer = nil
     }
     
-    // Menu-bar glyph (display outline + switch arrow) drawn as a template image,
-    // so the system tints it for light/dark menu bars and the pressed state.
-    static func makeMenuBarIcon() -> NSImage {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-            NSColor.black.setStroke()
-
-            let screen = NSBezierPath(roundedRect: NSRect(x: 1.5, y: 4.9, width: 15, height: 9.8), xRadius: 1.9, yRadius: 1.9)
-            screen.lineWidth = 1.5
-            screen.stroke()
-
-            let stem = NSBezierPath()
-            stem.move(to: NSPoint(x: 9, y: 4.9))
-            stem.line(to: NSPoint(x: 9, y: 3.0))
-            stem.lineWidth = 1.5
-            stem.stroke()
-
-            let base = NSBezierPath()
-            base.lineCapStyle = .round
-            base.move(to: NSPoint(x: 6.0, y: 2.35))
-            base.line(to: NSPoint(x: 12.0, y: 2.35))
-            base.lineWidth = 1.5
-            base.stroke()
-
-            let cy: CGFloat = 9.8
-            let shaft = NSBezierPath()
-            shaft.lineWidth = 1.3
-            shaft.lineCapStyle = .round
-            shaft.move(to: NSPoint(x: 5.5, y: cy))
-            shaft.line(to: NSPoint(x: 12.5, y: cy))
-            shaft.stroke()
-
-            for (tipX, innerX): (CGFloat, CGFloat) in [(5.1, 7.2), (12.9, 10.8)] {
-                let head = NSBezierPath()
-                head.lineWidth = 1.3
-                head.lineCapStyle = .round
-                head.lineJoinStyle = .round
-                head.move(to: NSPoint(x: innerX, y: cy + 1.85))
-                head.line(to: NSPoint(x: tipX, y: cy))
-                head.line(to: NSPoint(x: innerX, y: cy - 1.85))
-                head.stroke()
-            }
-            return true
-        }
-        image.isTemplate = true
-        image.accessibilityDescription = "InputShifter"
-        return image
-    }
-
     @objc func togglePopover(_ sender: AnyObject?) {
         if let button = statusItem?.button {
             if popover.isShown {
@@ -252,21 +209,29 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     
     func setupHotkeys() {
         var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-
+        
         InstallEventHandler(GetApplicationEventTarget(), myHotKeyHandler, 1, &eventType, nil, &eventHandlerRef)
-
+        
         // Command + Shift + 1, 2, 3, 4
         // Key codes: 1=18, 2=19, 3=20, 4=21
         let cmdModifier = UInt32(cmdKey | shiftKey)
 
-        for (id, keyCode) in [(UInt32(1), UInt32(18)), (2, 19), (3, 20), (4, 21)] {
-            let hotKeyID = EventHotKeyID(signature: OSType(id), id: id)
-            var ref: EventHotKeyRef?
-            let status = RegisterEventHotKey(keyCode, cmdModifier, hotKeyID, GetApplicationEventTarget(), 0, &ref)
-            if status != noErr {
-                NSLog("InputShifter: RegisterEventHotKey ⌘⇧%d failed: %d", id, status)
-            }
-        }
+        
+        let hk1 = EventHotKeyID(signature: OSType(1), id: 1)
+        var hk1Ref: EventHotKeyRef?
+        RegisterEventHotKey(UInt32(18), cmdModifier, hk1, GetApplicationEventTarget(), 0, &hk1Ref)
+        
+        let hk2 = EventHotKeyID(signature: OSType(2), id: 2)
+        var hk2Ref: EventHotKeyRef?
+        RegisterEventHotKey(UInt32(19), cmdModifier, hk2, GetApplicationEventTarget(), 0, &hk2Ref)
+        
+        let hk3 = EventHotKeyID(signature: OSType(3), id: 3)
+        var hk3Ref: EventHotKeyRef?
+        RegisterEventHotKey(UInt32(20), cmdModifier, hk3, GetApplicationEventTarget(), 0, &hk3Ref)
+        
+        let hk4 = EventHotKeyID(signature: OSType(4), id: 4)
+        var hk4Ref: EventHotKeyRef?
+        RegisterEventHotKey(UInt32(21), cmdModifier, hk4, GetApplicationEventTarget(), 0, &hk4Ref)
     }
 }
 

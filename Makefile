@@ -16,10 +16,10 @@ $(APP_DIR): $(SWIFT_SOURCES) $(OBJC_SOURCES) $(C_SOURCES)
 	mkdir -p $(MACOS_DIR)
 	mkdir -p $(RESOURCES_DIR)
 	
-	clang -c $(OBJC_SOURCES) $(C_SOURCES) -fmodules -Wno-deprecated-declarations -arch arm64 -mmacosx-version-min=12.0
+	clang -c $(OBJC_SOURCES) $(C_SOURCES) -fmodules -Wno-deprecated-declarations -arch arm64
 	swiftc $(SWIFT_SOURCES) i2c.o ioregistry.o DDC.o $(SWIFT_FLAGS) $(FRAMEWORKS) -target arm64-apple-macos12.0 -o InputShifter_arm64
 
-	clang -c $(OBJC_SOURCES) $(C_SOURCES) -fmodules -Wno-deprecated-declarations -arch x86_64 -mmacosx-version-min=12.0
+	clang -c $(OBJC_SOURCES) $(C_SOURCES) -fmodules -Wno-deprecated-declarations -arch x86_64
 	swiftc $(SWIFT_SOURCES) i2c.o ioregistry.o DDC.o $(SWIFT_FLAGS) $(FRAMEWORKS) -target x86_64-apple-macos12.0 -o InputShifter_x86_64
 	
 	lipo -create -output $(MACOS_DIR)/$(APP_NAME) InputShifter_arm64 InputShifter_x86_64
