@@ -135,10 +135,18 @@ IOAVServiceRef copyWorkingAVService(void) {
 }
 
 bool DDCWriteAppleSilicon(uint8_t control_id, uint16_t new_value, uint8_t sourceAddr) {
+    // Prefer a service that passed read validation, but never let validation
+    // block the write: reads and writes are asymmetric (LG's 0xF4 register is
+    // write-only, and some link states answer writes but not reads), so fall
+    // back to a blind write on the default service — the pre-v1.1.1 behavior.
     IOAVServiceRef avService = copyWorkingAVService();
     if (avService == NULL) {
-        os_log_error(ddcLog(), "no responsive DDC service — external display link is down or no external display");
-        return false;
+        avService = IOAVServiceCreate(kCFAllocatorDefault);
+        if (avService == NULL) {
+            os_log_error(ddcLog(), "no DDC service at all — external display link is down");
+            return false;
+        }
+        os_log(ddcLog(), "no service passed read validation, falling back to blind write on default service");
     }
 
     DDCPacket packet = {};
