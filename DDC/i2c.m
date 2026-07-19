@@ -1,7 +1,17 @@
 @import Foundation;
+@import IOKit;
+
+#include <os/log.h>
 
 #include "i2c.h"
 #include "utils.h"
+
+static os_log_t ddcLog(void) {
+    static os_log_t log = NULL;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ log = os_log_create("com.toyz.InputShifter", "ddc"); });
+    return log;
+}
 
 static int getBytesUsed(UInt8* data) {
     int bytes = 0;
@@ -74,23 +84,75 @@ DDCValue convertI2CtoDDC(char *i2cBytes) {
 
     return displayAttr;
 }
-bool DDCWriteAppleSilicon(uint8_t control_id, uint16_t new_value, uint8_t sourceAddr) {
-    DisplayInfos displayInfos[MAX_DISPLAYS];
-    int connectedDisplays = getOnlineDisplayInfos(displayInfos);
-    if (connectedDisplays == 0) return false;
-    
-    IOAVServiceRef avService = getDefaultDisplayAVService();
+// True if the service answers a harmless VCP 0x60 read with a valid DDC header.
+static bool avServiceRespondsToDDC(IOAVServiceRef avService) {
     if (avService == NULL) return false;
-    
+    DDCPacket packet = createDDCPacket(INPUT);
+    prepareDDCRead(packet.data);
+    usleep(DDC_WAIT);
+    if (IOAVServiceWriteI2C(avService, 0x37, packet.inputAddr, packet.data, 4) != 0) return false;
+    if (performDDCRead(avService, &packet) != 0) return false;
+    return packet.data[0] == 0x6e;
+}
+
+IOAVServiceRef copyWorkingAVService(void) {
+    IOAVServiceRef avService = IOAVServiceCreate(kCFAllocatorDefault);
+    if (avServiceRespondsToDDC(avService)) {
+        return avService;
+    }
+    if (avService) CFRelease(avService);
+    os_log_info(ddcLog(), "default AVService unusable, scanning External DCPAVServiceProxy nodes");
+
+    io_iterator_t iter;
+    io_registry_entry_t root = IORegistryGetRootEntry(kIOMainPortDefault);
+    if (IORegistryEntryCreateIterator(root, kIOServicePlane, kIORegistryIterateRecursively, &iter) != KERN_SUCCESS) {
+        return NULL;
+    }
+
+    IOAVServiceRef result = NULL;
+    io_service_t service;
+    while (result == NULL && (service = IOIteratorNext(iter)) != MACH_PORT_NULL) {
+        io_name_t name;
+        if (IORegistryEntryGetName(service, name) == KERN_SUCCESS && STR_EQ(name, "DCPAVServiceProxy")) {
+            CFStringRef location = IORegistryEntrySearchCFProperty(service, kIOServicePlane, CFSTR("Location"),
+                                                                   kCFAllocatorDefault, kIORegistryIterateRecursively);
+            if (location != NULL) {
+                if (CFStringCompare(CFSTR("External"), location, 0) == kCFCompareEqualTo) {
+                    IOAVServiceRef candidate = IOAVServiceCreateWithService(kCFAllocatorDefault, service);
+                    if (avServiceRespondsToDDC(candidate)) {
+                        result = candidate;
+                    } else if (candidate) {
+                        CFRelease(candidate);
+                    }
+                }
+                CFRelease(location);
+            }
+        }
+        IOObjectRelease(service);
+    }
+    IOObjectRelease(iter);
+    return result;
+}
+
+bool DDCWriteAppleSilicon(uint8_t control_id, uint16_t new_value, uint8_t sourceAddr) {
+    IOAVServiceRef avService = copyWorkingAVService();
+    if (avService == NULL) {
+        os_log_error(ddcLog(), "no responsive DDC service — external display link is down or no external display");
+        return false;
+    }
+
     DDCPacket packet = {};
     packet.data[2] = control_id;
     packet.inputAddr = sourceAddr;
-    
+
     prepareDDCWrite(&packet, new_value);
-    
+
     IOReturn err = performDDCWrite(avService, &packet);
+    CFRelease(avService);
     if (err) {
+        os_log_error(ddcLog(), "DDC write vcp=0x%02X value=0x%04X failed: 0x%X", control_id, new_value, err);
         return false;
     }
+    os_log_info(ddcLog(), "DDC write vcp=0x%02X value=0x%04X ok", control_id, new_value);
     return true;
 }

@@ -20,7 +20,7 @@
 # define PBP		0xE9
 # define KVM		0xE7
 
-# define DDC_WAIT			10000	// Depending on display this must be set to as high as 50000
+# define DDC_WAIT			50000	// DDC/CI needs >=40ms between transactions; 10ms was flaky (1/4 reads)
 # define DDC_ITERATIONS		2		// Depending on display this must be set higher
 # define DDC_BUFFER_SIZE	256
 
@@ -37,6 +37,10 @@ typedef struct {
 
 
 DDCPacket	createDDCPacket(UInt8 attrCode);
+
+// Returns (+1) an AVService that actually answers DDC, trying the default
+// service first and then every External DCPAVServiceProxy in the registry.
+IOAVServiceRef	copyWorkingAVService(void);
 
 void		prepareDDCRead(UInt8 *data);
 void		prepareDDCWrite(DDCPacket *packet, UInt16 setValue);

@@ -252,29 +252,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     
     func setupHotkeys() {
         var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        
+
         InstallEventHandler(GetApplicationEventTarget(), myHotKeyHandler, 1, &eventType, nil, &eventHandlerRef)
-        
+
         // Command + Shift + 1, 2, 3, 4
         // Key codes: 1=18, 2=19, 3=20, 4=21
         let cmdModifier = UInt32(cmdKey | shiftKey)
 
-        
-        let hk1 = EventHotKeyID(signature: OSType(1), id: 1)
-        var hk1Ref: EventHotKeyRef?
-        RegisterEventHotKey(UInt32(18), cmdModifier, hk1, GetApplicationEventTarget(), 0, &hk1Ref)
-        
-        let hk2 = EventHotKeyID(signature: OSType(2), id: 2)
-        var hk2Ref: EventHotKeyRef?
-        RegisterEventHotKey(UInt32(19), cmdModifier, hk2, GetApplicationEventTarget(), 0, &hk2Ref)
-        
-        let hk3 = EventHotKeyID(signature: OSType(3), id: 3)
-        var hk3Ref: EventHotKeyRef?
-        RegisterEventHotKey(UInt32(20), cmdModifier, hk3, GetApplicationEventTarget(), 0, &hk3Ref)
-        
-        let hk4 = EventHotKeyID(signature: OSType(4), id: 4)
-        var hk4Ref: EventHotKeyRef?
-        RegisterEventHotKey(UInt32(21), cmdModifier, hk4, GetApplicationEventTarget(), 0, &hk4Ref)
+        for (id, keyCode) in [(UInt32(1), UInt32(18)), (2, 19), (3, 20), (4, 21)] {
+            let hotKeyID = EventHotKeyID(signature: OSType(id), id: id)
+            var ref: EventHotKeyRef?
+            let status = RegisterEventHotKey(keyCode, cmdModifier, hotKeyID, GetApplicationEventTarget(), 0, &ref)
+            if status != noErr {
+                NSLog("InputShifter: RegisterEventHotKey ⌘⇧%d failed: %d", id, status)
+            }
+        }
     }
 }
 

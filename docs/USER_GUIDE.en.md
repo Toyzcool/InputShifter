@@ -113,9 +113,20 @@ Click the menu bar icon → click "Quit".
 
 **Hotkeys do nothing?**
 
-1. Make sure the Mac is **directly connected** to the monitor — some Thunderbolt docks and HDMI/DP adapters block DDC traffic;
-2. Make sure the monitor is an LG (the default control code is LG-specific, see below);
-3. Make sure the Mac is awake.
+1. If you also hear a system beep, the switch command could not reach the display (the DDC link between the Mac and the monitor is down — see the known issue below);
+2. Make sure the Mac is **directly connected** to the monitor — some Thunderbolt docks and HDMI/DP adapters block DDC traffic;
+3. Make sure the monitor is an LG (the default control code is LG-specific, see below);
+4. Make sure the Mac is awake.
+5. Detailed failure logs are available in Console.app — filter by subsystem `com.toyz.InputShifter`.
+
+**Known issue: "pull back from another input" broken on macOS 26 (Tahoe) beta**
+
+Confirmed in July 2026 on macOS 26.6 Beta 5: when the monitor switches to another input, the system now **tears down the entire display link** (older macOS kept it warm), which causes two problems:
+
+1. The Mac-side DDC service disappears with the link, so the monitor can no longer be pulled back from another input (hotkeys beep instead);
+2. After manually switching back to the Mac with the monitor's buttons, the link may fail to renegotiate and the screen stays black — **re-plug the cable or power-cycle the monitor** to recover.
+
+This is an OS behavior change, unrelated to the app version. If affected, please report it to Apple via Feedback Assistant; if you hit the same issue on a stable macOS release, feel free to open an Issue.
 
 **Can I use a non-LG monitor?**
 
