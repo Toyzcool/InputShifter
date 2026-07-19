@@ -134,33 +134,76 @@ IOAVServiceRef copyWorkingAVService(void) {
     return result;
 }
 
-bool DDCWriteAppleSilicon(uint8_t control_id, uint16_t new_value, uint8_t sourceAddr) {
-    // Prefer a service that passed read validation, but never let validation
-    // block the write: reads and writes are asymmetric (LG's 0xF4 register is
-    // write-only, and some link states answer writes but not reads), so fall
-    // back to a blind write on the default service — the pre-v1.1.1 behavior.
-    IOAVServiceRef avService = copyWorkingAVService();
-    if (avService == NULL) {
-        avService = IOAVServiceCreate(kCFAllocatorDefault);
-        if (avService == NULL) {
-            os_log_error(ddcLog(), "no DDC service at all — external display link is down");
-            return false;
-        }
-        os_log(ddcLog(), "no service passed read validation, falling back to blind write on default service");
+// Collects (+1 each) every External DCPAVServiceProxy — the monitor-side DDC
+// endpoints. Returns the number found, up to max.
+static int copyExternalAVServices(IOAVServiceRef *out, int max) {
+    io_iterator_t iter;
+    io_registry_entry_t root = IORegistryGetRootEntry(kIOMainPortDefault);
+    if (IORegistryEntryCreateIterator(root, kIOServicePlane, kIORegistryIterateRecursively, &iter) != KERN_SUCCESS) {
+        return 0;
     }
 
+    int count = 0;
+    io_service_t service;
+    while (count < max && (service = IOIteratorNext(iter)) != MACH_PORT_NULL) {
+        io_name_t name;
+        if (IORegistryEntryGetName(service, name) == KERN_SUCCESS && STR_EQ(name, "DCPAVServiceProxy")) {
+            CFStringRef location = IORegistryEntrySearchCFProperty(service, kIOServicePlane, CFSTR("Location"),
+                                                                   kCFAllocatorDefault, kIORegistryIterateRecursively);
+            if (location != NULL) {
+                if (CFStringCompare(CFSTR("External"), location, 0) == kCFCompareEqualTo) {
+                    IOAVServiceRef candidate = IOAVServiceCreateWithService(kCFAllocatorDefault, service);
+                    if (candidate != NULL) {
+                        out[count++] = candidate;
+                    }
+                }
+                CFRelease(location);
+            }
+        }
+        IOObjectRelease(service);
+    }
+    IOObjectRelease(iter);
+    return count;
+}
+
+bool DDCWriteAppleSilicon(uint8_t control_id, uint16_t new_value, uint8_t sourceAddr) {
     DDCPacket packet = {};
     packet.data[2] = control_id;
     packet.inputAddr = sourceAddr;
 
     prepareDDCWrite(&packet, new_value);
 
-    IOReturn err = performDDCWrite(avService, &packet);
-    CFRelease(avService);
-    if (err) {
-        os_log_error(ddcLog(), "DDC write vcp=0x%02X value=0x%04X failed: 0x%X", control_id, new_value, err);
+    // Target the monitor's External DCP endpoints explicitly and blindly write
+    // to every one of them (original write semantics, deterministic routing).
+    // IOAVServiceCreate's "default" service is ambiguous: depending on link
+    // state it may vanish or point away from the monitor.
+    IOAVServiceRef services[MAX_DISPLAYS];
+    int count = copyExternalAVServices(services, MAX_DISPLAYS);
+
+    if (count == 0) {
+        // Link torn down (e.g. after the monitor switched away on macOS 26
+        // beta). Fire the legacy default service as a last resort, but report
+        // failure so the user hears feedback instead of a silent no-op.
+        os_log_error(ddcLog(), "no External DCPAVServiceProxy — display link is down");
+        IOAVServiceRef fallback = IOAVServiceCreate(kCFAllocatorDefault);
+        if (fallback != NULL) {
+            performDDCWrite(fallback, &packet);
+            CFRelease(fallback);
+        }
         return false;
     }
-    os_log_info(ddcLog(), "DDC write vcp=0x%02X value=0x%04X ok", control_id, new_value);
-    return true;
+
+    bool anyOK = false;
+    for (int i = 0; i < count; i++) {
+        IOReturn err = performDDCWrite(services[i], &packet);
+        if (err == 0) {
+            anyOK = true;
+        } else {
+            os_log_error(ddcLog(), "DDC write on external service %d/%d failed: 0x%X", i + 1, count, err);
+        }
+        CFRelease(services[i]);
+    }
+    os_log_info(ddcLog(), "DDC write vcp=0x%02X value=0x%04X via %d external service(s) -> %{public}s",
+                control_id, new_value, count, anyOK ? "ok" : "FAILED");
+    return anyOK;
 }
