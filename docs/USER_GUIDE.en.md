@@ -1,4 +1,4 @@
-# InputShifter User Guide
+# SourceShift User Guide
 
 > A tiny macOS menu bar utility that switches your LG monitor's input source (Type C / DP / HDMI1 / HDMI2) over DDC/CI — without ever touching the monitor.
 >
@@ -18,7 +18,7 @@
 
 ## Use Cases
 
-InputShifter is useful whenever one LG monitor is shared between multiple devices:
+SourceShift is useful whenever one LG monitor is shared between multiple devices:
 
 | Scenario | Typical setup | Pain point |
 |---|---|---|
@@ -33,7 +33,7 @@ In short: **turn "reach for the monitor" into "tap a hotkey."**
 
 ### ⭐ Switch from any input source (signature feature)
 
-This is what sets InputShifter apart from pressing physical buttons:
+This is what sets SourceShift apart from pressing physical buttons:
 
 **Even while the monitor is displaying another device (your PC, a game console…), you can still press the hotkey on your Mac keyboard to pull the monitor back to the Mac — or send it to any other input.**
 
@@ -62,8 +62,8 @@ Typical flow: the monitor is showing your PC, and you want your Mac back → pre
 
 **Option 1: Pre-built app (recommended)**
 
-1. Download the latest `InputShifter.app.zip` from [Releases](https://github.com/Toyzcool/InputShifter/releases) and unzip it;
-2. Drag `InputShifter.app` into your **Applications** folder;
+1. Download the latest `SourceShift.app.zip` from [Releases](https://github.com/Toyzcool/InputShifter/releases) and unzip it;
+2. Drag `SourceShift.app` into your **Applications** folder;
 3. Double-click to launch — a display icon appears in the menu bar.
 
 > The build is not signed with an Apple Developer ID. If Gatekeeper blocks the first launch, go to **System Settings → Privacy & Security** and click "Open Anyway".
@@ -78,8 +78,8 @@ cd InputShifter
 # Provide an AppIcon.icns (any 1024×1024 icns file works)
 cp /path/to/your/AppIcon.icns /tmp/AppIcon.icns
 make
-cp -R InputShifter.app /Applications/
-open /Applications/InputShifter.app
+cp -R SourceShift.app /Applications/
+open /Applications/SourceShift.app
 ```
 
 ### Daily use
@@ -117,7 +117,7 @@ Click the menu bar icon → click "Quit".
 2. Make sure the Mac is **directly connected** to the monitor — some Thunderbolt docks and HDMI/DP adapters block DDC traffic;
 3. Make sure the monitor is an LG (the default control code is LG-specific, see below);
 4. Make sure the Mac is awake.
-5. Detailed failure logs are available in Console.app — filter by subsystem `com.toyz.InputShifter`.
+5. Detailed failure logs are available in Console.app — filter by subsystem `com.toyz.SourceShift`.
 
 **Known issue: "pull back from another input" broken on macOS 26 (Tahoe) beta**
 
@@ -130,11 +130,11 @@ This is an OS behavior change, unrelated to the app version. If affected, please
 
 **Can I use a non-LG monitor?**
 
-By default InputShifter sends LG's vendor-specific DDC control code (`0xF4`). For other brands, try the standard VCP input code instead: set `isLGSpecific` to `false` in [`DDCWrapper.swift`](../DDCWrapper.swift) and rebuild. The input source values may need adjusting per your monitor's manual.
+By default SourceShift sends LG's vendor-specific DDC control code (`0xF4`). For other brands, try the standard VCP input code instead: set `isLGSpecific` to `false` in [`DDCWrapper.swift`](../DDCWrapper.swift) and rebuild. The input source values may need adjusting per your monitor's manual.
 
 **⌘⇧3 / ⌘⇧4 clash with macOS screenshot shortcuts?**
 
-While InputShifter is running it registers these combos, which may override the system screenshot shortcuts. If you rely on them, remap screenshots under **System Settings → Keyboard → Keyboard Shortcuts → Screenshots**, or use the `⌘⇧5` capture toolbar.
+While SourceShift is running it registers these combos, which may override the system screenshot shortcuts. If you rely on them, remap screenshots under **System Settings → Keyboard → Keyboard Shortcuts → Screenshots**, or use the `⌘⇧5` capture toolbar.
 
 **The monitor goes black for a few seconds after switching?**
 
@@ -142,10 +142,10 @@ Normal — the monitor re-handshakes with the new signal source; it usually reco
 
 **Launch-at-login toggle has no effect (macOS 12)?**
 
-On macOS 12, login items are managed by driving "System Events" via AppleScript. If the Automation permission prompt was denied, the toggle cannot work. Grant it under **System Preferences → Security & Privacy → Privacy → Automation** — allow InputShifter to control "System Events".
+On macOS 12, login items are managed by driving "System Events" via AppleScript. If the Automation permission prompt was denied, the toggle cannot work. Grant it under **System Preferences → Security & Privacy → Privacy → Automation** — allow SourceShift to control "System Events".
 
 ## Uninstall
 
 1. Click the menu bar icon → "Quit";
-2. Move `/Applications/InputShifter.app` to the Trash;
-3. (Optional) If a stale entry remains under **System Settings → General → Login Items**, remove InputShifter there.
+2. Move `/Applications/SourceShift.app` to the Trash;
+3. (Optional) If a stale entry remains under **System Settings → General → Login Items**, remove SourceShift there.

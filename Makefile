@@ -1,9 +1,9 @@
-APP_NAME = InputShifter
+APP_NAME = SourceShift
 APP_DIR = $(APP_NAME).app
 MACOS_DIR = $(APP_DIR)/Contents/MacOS
 RESOURCES_DIR = $(APP_DIR)/Contents/Resources
 
-SWIFT_SOURCES = InputShifterApp.swift DDCWrapper.swift
+SWIFT_SOURCES = SourceShiftApp.swift DDCWrapper.swift
 OBJC_SOURCES = DDC/i2c.m DDC/ioregistry.m
 C_SOURCES = DDC/DDC.c
 
@@ -17,12 +17,12 @@ $(APP_DIR): $(SWIFT_SOURCES) $(OBJC_SOURCES) $(C_SOURCES)
 	mkdir -p $(RESOURCES_DIR)
 	
 	clang -c $(OBJC_SOURCES) $(C_SOURCES) -fmodules -Wno-deprecated-declarations -arch arm64
-	swiftc $(SWIFT_SOURCES) i2c.o ioregistry.o DDC.o $(SWIFT_FLAGS) $(FRAMEWORKS) -target arm64-apple-macos12.0 -o InputShifter_arm64
+	swiftc $(SWIFT_SOURCES) i2c.o ioregistry.o DDC.o $(SWIFT_FLAGS) $(FRAMEWORKS) -target arm64-apple-macos12.0 -o SourceShift_arm64
 
 	clang -c $(OBJC_SOURCES) $(C_SOURCES) -fmodules -Wno-deprecated-declarations -arch x86_64
-	swiftc $(SWIFT_SOURCES) i2c.o ioregistry.o DDC.o $(SWIFT_FLAGS) $(FRAMEWORKS) -target x86_64-apple-macos12.0 -o InputShifter_x86_64
+	swiftc $(SWIFT_SOURCES) i2c.o ioregistry.o DDC.o $(SWIFT_FLAGS) $(FRAMEWORKS) -target x86_64-apple-macos12.0 -o SourceShift_x86_64
 	
-	lipo -create -output $(MACOS_DIR)/$(APP_NAME) InputShifter_arm64 InputShifter_x86_64
+	lipo -create -output $(MACOS_DIR)/$(APP_NAME) SourceShift_arm64 SourceShift_x86_64
 	
 	cp /tmp/AppIcon.icns $(RESOURCES_DIR)/AppIcon.icns
 	
@@ -47,11 +47,11 @@ $(APP_DIR): $(SWIFT_SOURCES) $(OBJC_SOURCES) $(C_SOURCES)
 	echo '	<key>LSMinimumSystemVersion</key>' >> $(APP_DIR)/Contents/Info.plist
 	echo '	<string>12.0</string>' >> $(APP_DIR)/Contents/Info.plist
 	echo '	<key>NSAppleEventsUsageDescription</key>' >> $(APP_DIR)/Contents/Info.plist
-	echo '	<string>InputShifter needs to control System Events to register itself as a login item on macOS 12.</string>' >> $(APP_DIR)/Contents/Info.plist
+	echo '	<string>SourceShift needs to control System Events to register itself as a login item on macOS 12.</string>' >> $(APP_DIR)/Contents/Info.plist
 	echo '</dict>' >> $(APP_DIR)/Contents/Info.plist
 	echo '</plist>' >> $(APP_DIR)/Contents/Info.plist
 	
-	rm -f *.o InputShifter_arm64 InputShifter_x86_64
+	rm -f *.o SourceShift_arm64 SourceShift_x86_64
 
 clean:
-	rm -rf $(APP_DIR) *.o InputShifter_arm64 InputShifter_x86_64
+	rm -rf $(APP_DIR) *.o SourceShift_arm64 SourceShift_x86_64

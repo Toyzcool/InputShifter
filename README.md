@@ -1,4 +1,4 @@
-# InputShifter
+# SourceShift
 
 > macOS 菜单栏小工具：通过 DDC/CI 一键切换 LG 显示器的输入信号源（Type C / DP / HDMI1 / HDMI2）。
 
@@ -16,7 +16,7 @@
 - 或翻找原装小遥控/OSD 摇杆，
 - 或在屏幕菜单里一层层点进去。
 
-**InputShifter** 让你直接用键盘快捷键或菜单栏按钮，一键把 LG 显示器切到指定的输入源，无需触碰显示器本体。
+**SourceShift** 让你直接用键盘快捷键或菜单栏按钮，一键把 LG 显示器切到指定的输入源，无需触碰显示器本体。
 
 底层通过 macOS 的 IOKit 向显示器发送 LG 私有的 DDC/CI VCP 命令（控制码 `0xF4`，源地址 `0x50`），即可远程改变输入源。
 
@@ -39,8 +39,8 @@
 
 #### 方式一：下载预构建的 App（推荐）
 
-1. 在本仓库 [Releases](../../releases) 下载最新的 `InputShifter.app.zip` 并解压。
-2. 把 `InputShifter.app` **拖入"应用程序"文件夹**。
+1. 在本仓库 [Releases](../../releases) 下载最新的 `SourceShift.app.zip` 并解压。
+2. 把 `SourceShift.app` **拖入"应用程序"文件夹**。
 3. 双击运行，菜单栏右上角会出现一个显示器图标。
 4. 首次启动会自动注册"开机自动启动"，可在弹窗中取消勾选。
 
@@ -57,8 +57,8 @@ cd InputShifter
 cp /path/to/your/AppIcon.icns /tmp/AppIcon.icns
 make
 # 把构建产物拖进 /Applications
-cp -R InputShifter.app /Applications/
-open /Applications/InputShifter.app
+cp -R SourceShift.app /Applications/
+open /Applications/SourceShift.app
 ```
 
 ### 使用方法
@@ -92,7 +92,7 @@ open /Applications/InputShifter.app
 
 When one LG monitor is shared between multiple computers (e.g. Mac + PC, Mac + game console, Mac + work laptop), switching the input source normally means reaching for the joystick on the back of the monitor or digging through OSD menus.
 
-**InputShifter** lets you switch the LG monitor's input source from the keyboard or the menu bar — without ever touching the monitor itself. Under the hood it sends LG's vendor-specific DDC/CI VCP command (control `0xF4`, source address `0x50`) over IOKit's I²C channel.
+**SourceShift** lets you switch the LG monitor's input source from the keyboard or the menu bar — without ever touching the monitor itself. Under the hood it sends LG's vendor-specific DDC/CI VCP command (control `0xF4`, source address `0x50`) over IOKit's I²C channel.
 
 ### Features
 
@@ -113,8 +113,8 @@ When one LG monitor is shared between multiple computers (e.g. Mac + PC, Mac + g
 
 #### Option 1: Pre-built app (recommended)
 
-1. Download the latest `InputShifter.app.zip` from [Releases](../../releases) and unzip it.
-2. **Drag `InputShifter.app` into your `/Applications` folder.**
+1. Download the latest `SourceShift.app.zip` from [Releases](../../releases) and unzip it.
+2. **Drag `SourceShift.app` into your `/Applications` folder.**
 3. Double-click to launch — a display icon appears in the menu bar.
 4. On first launch it automatically enables "Launch at Login"; you can untick it in the popover any time.
 
@@ -129,8 +129,8 @@ git clone https://github.com/Toyzcool/InputShifter.git
 cd InputShifter
 cp /path/to/your/AppIcon.icns /tmp/AppIcon.icns
 make
-cp -R InputShifter.app /Applications/
-open /Applications/InputShifter.app
+cp -R SourceShift.app /Applications/
+open /Applications/SourceShift.app
 ```
 
 ### Usage

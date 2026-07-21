@@ -1,4 +1,4 @@
-# InputShifter 使用手册
+# SourceShift 使用手册
 
 > 一个常驻 macOS 菜单栏的小工具：通过 DDC/CI 协议一键切换 LG 显示器的输入信号源（Type C / DP / HDMI1 / HDMI2），无需触碰显示器本体。
 >
@@ -18,7 +18,7 @@
 
 ## 使用场景
 
-只要你的 LG 显示器同时连接了多台设备，InputShifter 就能派上用场：
+只要你的 LG 显示器同时连接了多台设备，SourceShift 就能派上用场：
 
 | 场景 | 典型接法 | 痛点 |
 |---|---|---|
@@ -33,7 +33,7 @@
 
 ### ⭐ 在任意输入源下都能切换（核心特色）
 
-这是 InputShifter 与"点显示器物理按键"最大的不同：
+这是 SourceShift 与"点显示器物理按键"最大的不同：
 
 **即使显示器当前正在显示其他设备的画面（例如 PC 或游戏机），你依然可以直接按 Mac 键盘上的快捷键，把显示器切回 Mac，或切到任何其他输入源。**
 
@@ -62,8 +62,8 @@
 
 **方式一：下载预构建 App（推荐）**
 
-1. 前往 [Releases](https://github.com/Toyzcool/InputShifter/releases) 下载最新的 `InputShifter.app.zip` 并解压；
-2. 将 `InputShifter.app` 拖入 **应用程序** 文件夹；
+1. 前往 [Releases](https://github.com/Toyzcool/InputShifter/releases) 下载最新的 `SourceShift.app.zip` 并解压；
+2. 将 `SourceShift.app` 拖入 **应用程序** 文件夹；
 3. 双击启动，菜单栏右上角出现显示器图标。
 
 > 应用未使用 Apple 开发者证书签名，首次打开若被拦截：前往 **系统设置 → 隐私与安全性**，点击"仍要打开"。
@@ -78,8 +78,8 @@ cd InputShifter
 # 准备一个 AppIcon.icns（任意 1024×1024 icns 文件即可）
 cp /path/to/your/AppIcon.icns /tmp/AppIcon.icns
 make
-cp -R InputShifter.app /Applications/
-open /Applications/InputShifter.app
+cp -R SourceShift.app /Applications/
+open /Applications/SourceShift.app
 ```
 
 ### 日常使用
@@ -117,7 +117,7 @@ open /Applications/InputShifter.app
 2. 确认 Mac 与显示器之间是**直连**——部分雷电扩展坞、HDMI/DP 转接器会拦截 DDC 信号；
 3. 确认显示器是 LG 品牌（默认使用 LG 私有控制码，详见后文）;
 4. 确认 Mac 未休眠。
-5. 详细失败原因可在「控制台」App 中过滤 subsystem `com.toyz.InputShifter` 查看。
+5. 详细失败原因可在「控制台」App 中过滤 subsystem `com.toyz.SourceShift` 查看。
 
 **已知问题：macOS 26 (Tahoe) Beta 下「从其他输入源拉回」失效**
 
@@ -134,7 +134,7 @@ open /Applications/InputShifter.app
 
 **⌘⇧3 / ⌘⇧4 和系统截图快捷键冲突？**
 
-InputShifter 运行期间会注册这两个组合键，可能覆盖系统截图快捷键。如需保留系统截图习惯，可在 **系统设置 → 键盘 → 键盘快捷键 → 截屏** 中为截图更换其他组合键，或使用 `⌘⇧5` 的截图工具条。
+SourceShift 运行期间会注册这两个组合键，可能覆盖系统截图快捷键。如需保留系统截图习惯，可在 **系统设置 → 键盘 → 键盘快捷键 → 截屏** 中为截图更换其他组合键，或使用 `⌘⇧5` 的截图工具条。
 
 **切换后显示器黑屏几秒？**
 
@@ -142,10 +142,10 @@ InputShifter 运行期间会注册这两个组合键，可能覆盖系统截图�
 
 **开机自启开关无效（macOS 12）？**
 
-macOS 12 通过 AppleScript 控制"系统事件"实现登录项管理，首次使用时的 Automation 授权弹窗若被拒绝，该功能将不可用。前往 **系统偏好设置 → 安全性与隐私 → 隐私 → 自动化**，勾选 InputShifter 对"系统事件"的控制权限。
+macOS 12 通过 AppleScript 控制"系统事件"实现登录项管理，首次使用时的 Automation 授权弹窗若被拒绝，该功能将不可用。前往 **系统偏好设置 → 安全性与隐私 → 隐私 → 自动化**，勾选 SourceShift 对"系统事件"的控制权限。
 
 ## 卸载
 
 1. 点击菜单栏图标 → 「Quit」退出应用；
-2. 将 `/Applications/InputShifter.app` 移到废纸篓;
-3. （可选）若登录项列表仍有残留：**系统设置 → 通用 → 登录项** 中移除 InputShifter。
+2. 将 `/Applications/SourceShift.app` 移到废纸篓;
+3. （可选）若登录项列表仍有残留：**系统设置 → 通用 → 登录项** 中移除 SourceShift。

@@ -1,9 +1,9 @@
 *.o
-InputShifter.app/
-InputShifter.app.zip
+SourceShift.app/
+SourceShift.app.zip
 *.zip
-InputShifter_arm64
-InputShifter_x86_64
+SourceShift_arm64
+SourceShift_x86_64
 .DS_Store
 .build/
 build/

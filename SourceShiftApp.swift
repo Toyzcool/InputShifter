@@ -101,7 +101,7 @@ enum LaunchAtLogin {
 }
 
 @main
-struct InputShifterApp: App {
+struct SourceShiftApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     var body: some Scene {
         Settings {
@@ -236,7 +236,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "InputShifter"
+        image.accessibilityDescription = "SourceShift"
         return image
     }
 
@@ -283,7 +283,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 15) {
-            Text("LG Input Shifter")
+            Text("SourceShift")
                 .font(.headline)
                 .padding(.top, 10)
             
