@@ -41,7 +41,7 @@ $(APP_DIR): $(SWIFT_SOURCES) $(OBJC_SOURCES) $(C_SOURCES)
 	echo '	<key>CFBundlePackageType</key>' >> $(APP_DIR)/Contents/Info.plist
 	echo '	<string>APPL</string>' >> $(APP_DIR)/Contents/Info.plist
 	echo '	<key>CFBundleShortVersionString</key>' >> $(APP_DIR)/Contents/Info.plist
-	echo '	<string>1.0</string>' >> $(APP_DIR)/Contents/Info.plist
+	echo '	<string>1.2.0</string>' >> $(APP_DIR)/Contents/Info.plist
 	echo '	<key>LSUIElement</key>' >> $(APP_DIR)/Contents/Info.plist
 	echo '	<true/>' >> $(APP_DIR)/Contents/Info.plist
 	echo '	<key>LSMinimumSystemVersion</key>' >> $(APP_DIR)/Contents/Info.plist
