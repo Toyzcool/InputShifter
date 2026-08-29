@@ -48,7 +48,7 @@
 
 #### 方式二：从源码构建
 
-依赖：macOS 12+（Monterey 起）、Xcode Command Line Tools。
+依赖：macOS 12+（Monterey 起）；构建通用二进制需要完整 Xcode——只装 Command Line Tools 时 `@State` 会因缺少 SwiftUI 宏插件而编译失败，解法见[使用手册](docs/USER_GUIDE.zh-CN.md#使用方法)。
 
 ```bash
 git clone https://github.com/Toyzcool/InputShifter.git
@@ -74,6 +74,7 @@ open /Applications/SourceShift.app
 - 默认使用 LG 厂商私有 DDC 控制码 (`0xF4`)，**仅在 LG 显示器上验证有效**（如 27UP 系列、UltraFine 系列等）。
 - 其他品牌显示器请改用标准 VCP 输入码 (`0x60`)，可在 [`DDCWrapper.swift`](DDCWrapper.swift) 中把 `isLGSpecific` 改为 `false` 试用。
 - 通过 USB-C / Thunderbolt 直连 Mac 的显示器一般 DDC 通道更稳定；雷电扩展坞或 HDMI/DP 转接器可能导致 DDC 失败。
+- 仅作用于外接显示器，且指令发往系统默认显示通道——接多台外接显示器时无法指定目标；应用也不校验切换结果、不提示成功失败，详见[使用手册](docs/USER_GUIDE.zh-CN.md#工作范围与限制)。
 - ⚠️ macOS 26 (Tahoe) Beta（约 26.6 Beta 5 起）会在显示器切走后拆除显示链路，导致「从其他输入源拉回」失效、切回后可能黑屏需重插线缆——系统行为变化，详见[使用手册 FAQ](docs/USER_GUIDE.zh-CN.md#常见问题)。
 - macOS 13+ 使用 `SMAppService` 注册登录项；macOS 12 (Monterey) 自动回退到 AppleScript 控制 *系统事件*，**首次启用"开机自动启动"时系统会弹窗请求 Automation 权限**，请点允许；不允许则该选项无法生效。
 
@@ -122,7 +123,7 @@ When one LG monitor is shared between multiple computers (e.g. Mac + PC, Mac + g
 
 #### Option 2: Build from source
 
-Requirements: macOS 12 (Monterey) or later, Xcode Command Line Tools.
+Requirements: macOS 12 (Monterey) or later. A full Xcode install is needed for the universal binary — with only the Command Line Tools, `@State` fails to compile because the SwiftUI macro plugin is missing; see the [User Guide](docs/USER_GUIDE.en.md#how-to-use) for the workaround.
 
 ```bash
 git clone https://github.com/Toyzcool/InputShifter.git
@@ -146,6 +147,7 @@ open /Applications/SourceShift.app
 - Uses LG's **vendor-specific** DDC control code (`0xF4`); tested on LG monitors only (27UP series, UltraFine series, etc.).
 - For other brands, change `isLGSpecific` to `false` in [`DDCWrapper.swift`](DDCWrapper.swift) to fall back to the standard VCP input code (`0x60`).
 - USB-C / Thunderbolt direct connections give the most reliable DDC channel; some Thunderbolt docks or HDMI/DP adapters block DDC traffic.
+- External displays only, and commands go to the system's default display channel — with several external displays you cannot pick the target. The app also never verifies the result or reports success/failure; see [Scope & Limitations](docs/USER_GUIDE.en.md#scope--limitations).
 - ⚠️ On macOS 26 (Tahoe) beta (since ~26.6 Beta 5) the system tears down the display link once the monitor switches away, breaking "pull back from another input" and sometimes requiring a cable re-plug after switching back — an OS behavior change, see the [User Guide FAQ](docs/USER_GUIDE.en.md#faq).
 - Login Item is managed by `SMAppService` on macOS 13+; on macOS 12 (Monterey) it falls back to driving *System Events* via AppleScript — **the first time you enable "Launch at Login" macOS will prompt for Automation permission**, please allow it.
 

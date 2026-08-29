@@ -11,8 +11,9 @@
 1. [Use Cases](#use-cases)
 2. [Features](#features)
 3. [How to Use](#how-to-use)
-4. [FAQ](#faq)
-5. [Uninstall](#uninstall)
+4. [Scope & Limitations](#scope--limitations)
+5. [FAQ](#faq)
+6. [Uninstall](#uninstall)
 
 ---
 
@@ -54,7 +55,8 @@ Typical flow: the monitor is showing your PC, and you want your Mac back → pre
 - 🎨 **Native menu bar icon** — monochrome template glyph (display + switch arrow) that adapts to light/dark menu bars and click highlighting
 - 🚀 **Launch at login** — auto-registered on first launch, can be toggled off in the popover any time
 - 🍎 **Universal binary** — Apple Silicon and Intel Macs
-- 🪶 **Lightweight** — no network access, no dependencies; it only sends a single DDC command when you ask it to
+- 👻 **Stays out of the way** — runs as a background agent (`LSUIElement`): no Dock icon, no ⌘⇥ app-switcher entry
+- 🪶 **Lightweight** — no network access, no dependencies; it only sends DDC commands when you ask it to (each one goes out twice to improve delivery)
 
 ## How to Use
 
@@ -70,7 +72,7 @@ Typical flow: the monitor is showing your PC, and you want your Mac back → pre
 
 **Option 2: Build from source**
 
-Requirements: macOS 12+, Xcode Command Line Tools.
+Requirements: macOS 12+. A full Xcode install is needed to produce the universal binary (see the note below if you only have the Command Line Tools).
 
 ```bash
 git clone https://github.com/Toyzcool/InputShifter.git
@@ -82,11 +84,23 @@ cp -R SourceShift.app /Applications/
 open /Applications/SourceShift.app
 ```
 
+> **Build fails with `plugin for module 'SwiftUIMacros' not found`?**
+>
+> Recent Command Line Tools (Swift 6.4 / macOS 27 SDK) no longer ship the SwiftUI macro plugin, so `@State` fails to compile. Two ways out:
+>
+> - **Recommended:** install the full Xcode, accept its license, and build — this still produces the universal binary
+>   ```bash
+>   sudo xcodebuild -license accept
+>   DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer make
+>   ```
+> - Or pin an older SDK as a workaround: `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX15.4.sdk make`
+>   Note that the Command Line Tools' Swift compatibility libraries have no x86_64 slice, so this only yields a single-architecture build for your current Mac.
+
 ### Daily use
 
 **Option 1: menu bar**
 
-Click the display icon in the menu bar, then click the target input in the popover.
+Click the display icon in the menu bar, then click the target input in the popover. The popover is titled **SourceShift**; it closes automatically when you click outside it, or after the pointer has been away from it for about 2 seconds.
 
 **Option 2: global hotkeys (recommended)**
 
@@ -109,6 +123,19 @@ Enabled automatically on first launch. To disable: click the menu bar icon → u
 
 Click the menu bar icon → click "Quit".
 
+## Scope & Limitations
+
+Before troubleshooting, know what the tool does and does not do:
+
+| Item | Actual behavior |
+|---|---|
+| **What it controls** | External displays only. The Mac's built-in screen has no DDC/CI and is unaffected |
+| **Multiple external displays** | Commands go to the system's current default display channel — **you cannot pick a target display**, so with several external displays it may act on one you did not intend |
+| **Result feedback** | The app fires the command without reading back or verifying it, and shows no success/failure indicator — judge by what the monitor does |
+| **Available inputs** | Fixed set of Type C / DP / HDMI1 / HDMI2; the values are hard-coded and not yet customizable |
+| **Hotkeys** | Fixed `⌘⇧1` – `⌘⇧4`; remapping is not supported yet |
+| **Network & data** | Fully offline: no network access, no data collection; the only thing stored is a local "first launch handled" preference flag |
+
 ## FAQ
 
 **Hotkeys do nothing?**
@@ -117,7 +144,8 @@ Click the menu bar icon → click "Quit".
 2. Make sure the Mac is **directly connected** to the monitor — some Thunderbolt docks and HDMI/DP adapters block DDC traffic;
 3. Make sure the monitor is an LG (the default control code is LG-specific, see below);
 4. Make sure the Mac is awake.
-5. Detailed failure logs are available in Console.app — filter by subsystem `com.toyz.SourceShift`.
+5. The app gives no success/failure feedback and writes no DDC logs (filtering Console.app by the process name `SourceShift` only surfaces a few login-item messages) — judge by what the monitor actually does;
+6. With more than one external display attached, the command may have landed on the other one — see [Scope & Limitations](#scope--limitations).
 
 **Known issue: "pull back from another input" broken on macOS 26 (Tahoe) beta**
 
@@ -148,4 +176,5 @@ On macOS 12, login items are managed by driving "System Events" via AppleScript.
 
 1. Click the menu bar icon → "Quit";
 2. Move `/Applications/SourceShift.app` to the Trash;
-3. (Optional) If a stale entry remains under **System Settings → General → Login Items**, remove SourceShift there.
+3. (Optional) If a stale entry remains under **System Settings → General → Login Items**, remove SourceShift there;
+4. (Optional) Clear its preferences: run `defaults delete com.toyz.SourceShift` in Terminal.

@@ -11,8 +11,9 @@
 1. [使用场景](#使用场景)
 2. [特色功能](#特色功能)
 3. [使用方法](#使用方法)
-4. [常见问题](#常见问题)
-5. [卸载](#卸载)
+4. [工作范围与限制](#工作范围与限制)
+5. [常见问题](#常见问题)
+6. [卸载](#卸载)
 
 ---
 
@@ -54,7 +55,8 @@
 - 🎨 **原生菜单栏图标**：单色模板风格（显示器 + 切换箭头），自动适配浅色/深色菜单栏与点击高亮
 - 🚀 **开机自启**：首次启动自动注册为登录项，可在弹窗中随时关闭
 - 🍎 **通用二进制**：同时支持 Apple Silicon 与 Intel Mac
-- 🪶 **轻量**：无后台联网、无外部依赖，只在你按下快捷键时发送一条 DDC 指令
+- 👻 **不占用程序坞**：以后台助理形式运行（`LSUIElement`），不出现在程序坞和 ⌘⇥ 应用切换器里
+- 🪶 **轻量**：无后台联网、无外部依赖，只在你触发切换时发送 DDC 指令（每条指令连发 2 遍以提高送达率）
 
 ## 使用方法
 
@@ -70,7 +72,7 @@
 
 **方式二：从源码构建**
 
-依赖：macOS 12+、Xcode Command Line Tools。
+依赖：macOS 12+；构建通用二进制需要完整 Xcode（只装了 Command Line Tools 见下方说明）。
 
 ```bash
 git clone https://github.com/Toyzcool/InputShifter.git
@@ -82,11 +84,23 @@ cp -R SourceShift.app /Applications/
 open /Applications/SourceShift.app
 ```
 
+> **构建报错 `plugin for module 'SwiftUIMacros' not found`？**
+>
+> 较新的 Command Line Tools（Swift 6.4 / macOS 27 SDK）不再随附 SwiftUI 宏插件，`@State` 会编译失败。两种解法：
+>
+> - **推荐**：安装完整 Xcode，接受许可后构建，可正常产出通用二进制
+>   ```bash
+>   sudo xcodebuild -license accept
+>   DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer make
+>   ```
+> - 或指定旧版 SDK 临时绕过：`SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX15.4.sdk make`
+>   注意 Command Line Tools 的 Swift 兼容库缺少 x86_64 切片，这种方式只能产出当前架构的单架构版本。
+
 ### 日常使用
 
 **方式一：菜单栏**
 
-点击菜单栏的显示器图标，在弹出面板中点击目标输入源按钮即可。
+点击菜单栏的显示器图标，在弹出面板中点击目标输入源按钮即可。面板标题为 **SourceShift**；点击面板以外的任意位置，或把鼠标移开面板约 2 秒后，面板会自动关闭。
 
 **方式二：全局快捷键（推荐）**
 
@@ -109,6 +123,19 @@ open /Applications/SourceShift.app
 
 点击菜单栏图标 → 点击「Quit」。
 
+## 工作范围与限制
+
+排查问题前，先了解这个工具能做什么、不能做什么：
+
+| 项目 | 实际行为 |
+|---|---|
+| **作用对象** | 仅外接显示器。Mac 内建屏幕不支持 DDC/CI，不受影响 |
+| **多台外接显示器** | 指令发往系统当前的默认显示通道，**无法指定目标显示器**；接多台外接显示器时可能作用在非预期的那一台 |
+| **结果反馈** | 应用发出指令后不回读、不校验，也没有成功/失败提示——是否切换成功以显示器画面为准 |
+| **可切换的输入源** | 固定 Type C / DP / HDMI1 / HDMI2 四个，对应数值写死在代码中，暂不支持自定义 |
+| **快捷键** | 固定 `⌘⇧1` ~ `⌘⇧4`，暂不支持改键 |
+| **网络与数据** | 全程离线，不联网、不收集任何数据；仅在本机偏好设置里存一个"是否已完成首次启动"标记 |
+
 ## 常见问题
 
 **按快捷键没有反应？**
@@ -117,7 +144,8 @@ open /Applications/SourceShift.app
 2. 确认 Mac 与显示器之间是**直连**——部分雷电扩展坞、HDMI/DP 转接器会拦截 DDC 信号；
 3. 确认显示器是 LG 品牌（默认使用 LG 私有控制码，详见后文）;
 4. 确认 Mac 未休眠。
-5. 详细失败原因可在「控制台」App 中过滤 subsystem `com.toyz.SourceShift` 查看。
+5. 应用不提供切换成功/失败提示，也不写 DDC 日志（在「控制台」App 中按进程名 `SourceShift` 过滤，只能看到登录项相关的少量输出），请以显示器画面为准判断是否生效；
+6. 若同时接了多台外接显示器，指令可能发到了另一台上，详见[工作范围与限制](#工作范围与限制)。
 
 **已知问题：macOS 26 (Tahoe) Beta 下「从其他输入源拉回」失效**
 
@@ -148,4 +176,5 @@ macOS 12 通过 AppleScript 控制"系统事件"实现登录项管理，首次�
 
 1. 点击菜单栏图标 → 「Quit」退出应用；
 2. 将 `/Applications/SourceShift.app` 移到废纸篓;
-3. （可选）若登录项列表仍有残留：**系统设置 → 通用 → 登录项** 中移除 SourceShift。
+3. （可选）若登录项列表仍有残留：**系统设置 → 通用 → 登录项** 中移除 SourceShift；
+4. （可选）清除偏好设置：终端执行 `defaults delete com.toyz.SourceShift`。
